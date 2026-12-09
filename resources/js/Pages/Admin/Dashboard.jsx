@@ -55,7 +55,7 @@ export default function Dashboard({ services, chartData }) {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="md:col-span-2 bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
                     <h2 className="font-bold text-gray-800 text-base mb-4">
-                        Distribusi Bintang (Recharts)
+                        Distribusi Bintang
                     </h2>
                     <div className="h-64 w-full">
                         <ResponsiveContainer width="100%" height="100%">
