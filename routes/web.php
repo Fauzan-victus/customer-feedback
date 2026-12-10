@@ -37,6 +37,7 @@ Route::middleware(['auth', 'role:pelanggan'])->name('pelanggan.')->group(functio
     Route::get('/services', [ServiceController::class, 'index'])->name('services.index');
     Route::get('/services/{service}', [ServiceController::class, 'show'])->name('services.show');
     Route::post('/services/{service}/reviews', [ReviewController::class, 'store'])->name('reviews.store');
+    Route::put('/services/{service}/reviews', [ReviewController::class, 'update'])->name('reviews.update');
 
     Route::get('/complaints/create', [ComplaintController::class, 'create'])->name('complaints.create');
     Route::post('/complaints', [ComplaintController::class, 'store'])->name('complaints.store');

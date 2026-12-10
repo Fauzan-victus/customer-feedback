@@ -13,13 +13,18 @@ class ServiceController extends Controller
     // Halaman Daftar Layanan (Pelanggan)
     public function index()
     {
-        $services = Service::with('reviews')->get()->map(function ($service) {
+        $reviewedServiceIds = Review::where('user_id', Auth::id())
+            ->pluck('service_id')
+            ->toArray();
+
+        $services = Service::with('reviews')->get()->map(function ($service) use ($reviewedServiceIds) {
             return [
                 'id' => $service->id,
                 'name' => $service->name,
                 'description' => $service->description,
                 'average_rating' => $service->averageRating(),
                 'review_count' => $service->reviewCount(),
+                'has_reviewed' => in_array($service->id, $reviewedServiceIds),
             ];
         });
 
@@ -33,7 +38,9 @@ class ServiceController extends Controller
     {
         $service->load(['reviews.user']);
 
-        $hasReviewed = Review::existsFor(Auth::id(), $service->id);
+        $userReview = Review::where('user_id', Auth::id())
+            ->where('service_id', $service->id)
+            ->first();
 
         $reviews = $service->reviews()
             ->with('user:id,name')
@@ -57,7 +64,11 @@ class ServiceController extends Controller
                 'average_rating' => $service->averageRating(),
                 'review_count' => $service->reviewCount(),
             ],
-            'hasReviewed' => $hasReviewed,
+            'userReview' => $userReview ? [
+                'id' => $userReview->id,
+                'rating' => $userReview->rating,
+                'comment' => $userReview->comment,
+            ] : null,
             'reviews' => $reviews,
         ]);
     }

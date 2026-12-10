@@ -31,9 +31,16 @@ export default function Index({ services }) {
                             className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm flex flex-col justify-between"
                         >
                             <div>
-                                <h2 className="text-lg font-bold text-gray-800 mb-2">
-                                    {service.name}
-                                </h2>
+                                <div className="flex items-start justify-between gap-2 mb-2">
+                                    <h2 className="text-lg font-bold text-gray-800">
+                                        {service.name}
+                                    </h2>
+                                    {service.has_reviewed && (
+                                        <span className="shrink-0 rounded-full bg-teal-100 text-teal-800 px-2.5 py-0.5 text-[11px] font-semibold">
+                                            Sudah dinilai
+                                        </span>
+                                    )}
+                                </div>
                                 <p className="text-sm text-gray-600 mb-4 line-clamp-3">
                                     {service.description}
                                 </p>
@@ -53,9 +60,13 @@ export default function Index({ services }) {
 
                                 <Link
                                     href={`/services/${service.id}`}
-                                    className="block w-full text-center rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-semibold py-2.5 text-sm transition"
+                                    className={`block w-full text-center rounded-lg font-semibold py-2.5 text-sm transition ${
+                                        service.has_reviewed
+                                            ? 'bg-amber-500 hover:bg-amber-600 text-white'
+                                            : 'bg-teal-600 hover:bg-teal-700 text-white'
+                                    }`}
                                 >
-                                    Beri Rating
+                                    {service.has_reviewed ? 'Edit Rating' : 'Beri Rating'}
                                 </Link>
                             </div>
                         </div>

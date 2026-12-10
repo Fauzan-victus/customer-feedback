@@ -13,9 +13,9 @@ class ReviewController extends Controller
     {
         $userId = Auth::id();
 
-        // Pengecekan anti rating ganda sebelum validasi/simpan
         if (Review::existsFor($userId, $service->id)) {
-            return back()->with('error', 'Anda sudah pernah menilai layanan ini.');
+            return redirect()->route('pelanggan.services.index')
+                ->with('error', 'Anda sudah pernah menilai layanan ini.');
         }
 
         $validated = $request->validate([
@@ -30,6 +30,27 @@ class ReviewController extends Controller
             'comment' => $validated['comment'],
         ]);
 
-        return back()->with('success', 'Terima kasih! Rating dan ulasan Anda berhasil dikirim.');
+        return redirect()->route('pelanggan.services.index')
+            ->with('success', 'Terima kasih! Rating dan ulasan Anda berhasil dikirim.');
+    }
+
+    public function update(Request $request, Service $service)
+    {
+        $review = Review::where('user_id', Auth::id())
+            ->where('service_id', $service->id)
+            ->firstOrFail();
+
+        $validated = $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'comment' => 'required|string|max:1000',
+        ]);
+
+        $review->update([
+            'rating' => $validated['rating'],
+            'comment' => $validated['comment'],
+        ]);
+
+        return redirect()->route('pelanggan.services.index')
+            ->with('success', 'Rating dan ulasan Anda berhasil diperbarui.');
     }
 }
