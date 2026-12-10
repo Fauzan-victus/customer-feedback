@@ -3,11 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Service;
+use App\Models\User;
 use Inertia\Inertia;
 
 class DashboardController extends Controller
 {
-    // Halaman Dashboard Admin (Gambar 2.19)
+    // Halaman Dashboard Admin
     public function index()
     {
         $services = Service::with('reviews')->get();
@@ -39,13 +40,49 @@ class DashboardController extends Controller
             ];
         }
 
+        // Data Daftar Pelanggan beserta detail aktivitasnya
+        $customers = User::where('role', 'pelanggan')
+            ->with(['reviews.service:id,name', 'complaints.service:id,name'])
+            ->latest()
+            ->get()
+            ->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name' => $user->name,
+                    'email' => $user->email,
+                    'joined_at' => $user->created_at->format('d-m-Y'),
+                    'reviews_count' => $user->reviews->count(),
+                    'complaints_count' => $user->complaints->count(),
+                    'reviews' => $user->reviews->map(function ($review) {
+                        return [
+                            'id' => $review->id,
+                            'service_name' => $review->service?->name ?? '-',
+                            'rating' => $review->rating,
+                            'comment' => $review->comment,
+                            'created_at' => $review->created_at->format('d-m-Y'),
+                        ];
+                    }),
+                    'complaints' => $user->complaints->map(function ($complaint) {
+                        return [
+                            'id' => $complaint->id,
+                            'type' => $complaint->type,
+                            'service_name' => $complaint->service?->name,
+                            'subject' => $complaint->subject,
+                            'status' => $complaint->status,
+                            'created_at' => $complaint->created_at->format('d-m-Y'),
+                        ];
+                    }),
+                ];
+            });
+
         return Inertia::render('Admin/Dashboard', [
             'services' => $serviceStats,
             'chartData' => $chartData,
+            'customers' => $customers,
         ]);
     }
 
-    // Halaman Detail Rating Layanan (Gambar 2.20)
+    // Halaman Detail Rating Layanan
     public function show(Service $service)
     {
         $service->load(['reviews.user:id,name']);
