@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Complaint;
 use App\Models\Review;
 use App\Models\Service;
 use Illuminate\Http\Request;
@@ -13,23 +14,71 @@ class ServiceController extends Controller
     // Halaman Daftar Layanan (Pelanggan)
     public function index()
     {
-        $reviewedServiceIds = Review::where('user_id', Auth::id())
-            ->pluck('service_id')
+        $userId = Auth::id();
+
+        $userReviewsCollection = Review::with('service:id,name')
+            ->where('user_id', $userId)
+            ->latest('updated_at')
+            ->get();
+
+        $userRatingByService = $userReviewsCollection
+            ->pluck('rating', 'service_id')
             ->toArray();
 
-        $services = Service::with('reviews')->get()->map(function ($service) use ($reviewedServiceIds) {
+        $services = Service::with('reviews')->get()->map(function ($service) use ($userRatingByService) {
+            $hasReviewed = array_key_exists($service->id, $userRatingByService);
+
             return [
                 'id' => $service->id,
                 'name' => $service->name,
                 'description' => $service->description,
                 'average_rating' => $service->averageRating(),
                 'review_count' => $service->reviewCount(),
-                'has_reviewed' => in_array($service->id, $reviewedServiceIds),
+                'has_reviewed' => $hasReviewed,
+                'user_rating' => $hasReviewed ? $userRatingByService[$service->id] : null,
             ];
         });
 
+        $userReviews = $userReviewsCollection->map(function ($review) {
+            return [
+                'id' => $review->id,
+                'service_id' => $review->service_id,
+                'service_name' => $review->service?->name ?? 'Layanan',
+                'rating' => $review->rating,
+                'comment' => $review->comment,
+                'updated_at' => $review->updated_at->format('d-m-Y'),
+            ];
+        });
+
+        $complaintsQuery = Complaint::with('service:id,name')
+            ->where('user_id', $userId);
+
+        $complaintStats = [
+            'total' => (clone $complaintsQuery)->count(),
+            'menunggu' => (clone $complaintsQuery)->where('status', 'menunggu')->count(),
+            'dibalas' => (clone $complaintsQuery)->where('status', 'dibalas')->count(),
+        ];
+
+        $recentComplaints = (clone $complaintsQuery)
+            ->latest()
+            ->take(3)
+            ->get()
+            ->map(function ($complaint) {
+                return [
+                    'id' => $complaint->id,
+                    'type' => $complaint->type,
+                    'subject' => $complaint->subject,
+                    'service_name' => $complaint->service?->name,
+                    'status' => $complaint->status,
+                    'created_at' => $complaint->created_at->format('d-m-Y'),
+                ];
+            });
+
         return Inertia::render('Pelanggan/Services/Index', [
             'services' => $services,
+            'userReviews' => $userReviews,
+            'complaintStats' => $complaintStats,
+            'recentComplaints' => $recentComplaints,
         ]);
     }
 

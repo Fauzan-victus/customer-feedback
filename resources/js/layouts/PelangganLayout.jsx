@@ -5,6 +5,7 @@ export default function PelangganLayout({ children }) {
     const { auth, flash } = usePage().props;
     const { url } = usePage();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const [logoError, setLogoError] = useState(false);
 
     const handleLogout = (e) => {
         e.preventDefault();
@@ -29,14 +30,21 @@ export default function PelangganLayout({ children }) {
         <div className="min-h-screen bg-slate-50 flex flex-col">
             {/* Sticky Glass Navbar */}
             <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
-                <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
                     {/* Brand */}
                     <Link href="/services" className="flex items-center gap-3 group">
-                        <img
-                            src="\images\logo.png"
-                            alt="Logo CV Seven Smarts Indonesia"
-                            className="h-9 w-9 object-contain rounded-lg"
-                        />
+                        {!logoError ? (
+                            <img
+                                src="/images/logo-sevensmarts.png"
+                                alt="Logo CV Seven Smarts Indonesia"
+                                onError={() => setLogoError(true)}
+                                className="h-9 w-auto object-contain rounded-lg"
+                            />
+                        ) : (
+                            <div className="w-9 h-9 rounded-xl bg-teal-700 text-white flex items-center justify-center font-bold text-sm shadow-xs group-hover:bg-teal-800 transition">
+                                7S
+                            </div>
+                        )}
                         <div className="leading-tight">
                             <span className="block font-bold text-slate-900 text-sm sm:text-base tracking-tight">
                                 Seven Smarts
@@ -132,7 +140,7 @@ export default function PelangganLayout({ children }) {
             </header>
 
             {/* Main Content */}
-            <main className="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-8 sm:py-10">
+            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
                 {flash?.success && (
                     <div className="mb-6 flex items-center gap-3 rounded-xl bg-emerald-50 border border-emerald-200/80 px-4 py-3.5 text-sm text-emerald-900 shadow-2xs">
                         <svg className="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -155,8 +163,8 @@ export default function PelangganLayout({ children }) {
             </main>
 
             {/* Subtle Footer */}
-            <footer className="border-t border-slate-200/70 bg-white py-5 px-4 sm:px-6">
-                <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+            <footer className="border-t border-slate-200/70 bg-white py-5 px-4 sm:px-6 lg:px-8">
+                <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
                     <span>© {new Date().getFullYear()} CV Seven Smarts Indonesia</span>
                     <span>Customer Feedback &amp; Rating System</span>
                 </div>
