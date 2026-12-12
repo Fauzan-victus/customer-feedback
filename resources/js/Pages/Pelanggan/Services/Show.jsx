@@ -1,8 +1,18 @@
 import { Link, useForm } from '@inertiajs/react';
-import PelangganLayout from '../../../Layouts/PelangganLayout';
+import { useState } from 'react';
+import PelangganLayout from '../../../layouts/PelangganLayout';
+
+const RATING_LABELS = {
+    1: 'Sangat Kurang',
+    2: 'Kurang',
+    3: 'Cukup',
+    4: 'Memuaskan',
+    5: 'Sangat Memuaskan',
+};
 
 export default function Show({ service, userReview, reviews }) {
     const isEditing = Boolean(userReview);
+    const [hoveredStar, setHoveredStar] = useState(0);
 
     const { data, setData, post, put, processing, errors } = useForm({
         rating: userReview?.rating || 0,
@@ -18,132 +28,220 @@ export default function Show({ service, userReview, reviews }) {
         }
     };
 
+    const getInitials = (name = '') =>
+        name
+            .split(' ')
+            .slice(0, 2)
+            .map((part) => part[0])
+            .join('')
+            .toUpperCase();
+
+    const activeStarValue = hoveredStar || data.rating;
+
     return (
         <PelangganLayout>
-            <div className="mb-4">
+            {/* Breadcrumb */}
+            <div className="mb-6">
                 <Link
                     href="/services"
-                    className="text-sm text-teal-700 hover:underline font-medium"
+                    className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-teal-700 transition"
                 >
-                    ← Kembali ke Daftar Layanan
+                    <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+                    Kembali ke Daftar Layanan
                 </Link>
             </div>
 
-            <div className="mb-8">
-                <h1 className="text-2xl font-bold text-gray-800 mb-2">
-                    Detail Layanan: {service.name}
-                </h1>
-                <p className="text-gray-600 text-sm">{service.description}</p>
+            {/* Header Info Layanan */}
+            <div className="bg-white border border-slate-200/80 rounded-2xl p-6 sm:p-8 shadow-[0_1px_3px_rgba(15,23,42,0.03)] mb-8">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div className="max-w-2xl">
+                        <span className="inline-block text-xs font-semibold text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md mb-2">
+                            Detail Layanan
+                        </span>
+                        <h1 className="text-2xl font-bold text-slate-900 tracking-tight">
+                            {service.name}
+                        </h1>
+                        <p className="text-sm text-slate-600 leading-relaxed mt-2">
+                            {service.description}
+                        </p>
+                    </div>
+
+                    <div className="shrink-0 flex items-center gap-4 bg-slate-50 border border-slate-200/80 rounded-xl px-5 py-4">
+                        <div className="text-3xl font-bold text-slate-900 tabular-nums">
+                            {service.review_count > 0 ? service.average_rating : '0.0'}
+                            <span className="text-sm font-normal text-slate-400"> / 5</span>
+                        </div>
+                        <div className="border-l border-slate-200 pl-4">
+                            <div className="flex items-center gap-0.5 text-amber-400">
+                                {[1, 2, 3, 4, 5].map((s) => (
+                                    <svg
+                                        key={s}
+                                        className={`w-4 h-4 ${
+                                            s <= Math.round(service.average_rating)
+                                                ? 'fill-amber-400 text-amber-400'
+                                                : 'fill-slate-200 text-slate-200'
+                                        }`}
+                                        viewBox="0 0 20 20"
+                                    >
+                                        <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                    </svg>
+                                ))}
+                            </div>
+                            <p className="text-xs text-slate-500 mt-1">
+                                Berdasarkan {service.review_count} ulasan
+                            </p>
+                        </div>
+                    </div>
+                </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-start">
-                {/* Kolom Kiri: Form Beri / Edit Rating & Ulasan */}
-                <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-sm">
-                    <h2 className="text-lg font-bold text-gray-800 mb-2">
-                        {isEditing ? 'Edit Rating & Ulasan Anda' : 'Beri Rating & Ulasan'}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                {/* Kolom Kiri: Form Rating Interaktif */}
+                <div className="lg:col-span-5 lg:sticky lg:top-24 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
+                    <h2 className="text-lg font-bold text-slate-900">
+                        {isEditing ? 'Perbarui Penilaian Anda' : 'Beri Rating & Ulasan'}
                     </h2>
+                    <p className="text-xs text-slate-500 mt-1 mb-5">
+                        {isEditing
+                            ? 'Ubah jumlah bintang atau komentar ulasan Anda di bawah ini.'
+                            : 'Masukan Anda membantu kami meningkatkan kualitas layanan.'}
+                    </p>
 
-                    {isEditing && (
-                        <p className="text-xs text-teal-700 bg-teal-50 border border-teal-200 rounded-lg px-3 py-2 mb-4">
-                            Anda sudah menilai layanan ini. Silakan ubah bintang atau ulasan di bawah jika ingin memperbaruinya.
-                        </p>
-                    )}
-
-                    <form onSubmit={handleSubmit} className="space-y-4">
+                    <form onSubmit={handleSubmit} className="space-y-5">
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
-                                Bintang:
+                            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-2">
+                                Tingkat Kepuasan
                             </label>
-                            <div className="flex items-center gap-2">
+                            <div
+                                className="flex items-center gap-1.5"
+                                onMouseLeave={() => setHoveredStar(0)}
+                            >
                                 {[1, 2, 3, 4, 5].map((star) => (
                                     <button
                                         key={star}
                                         type="button"
+                                        onMouseEnter={() => setHoveredStar(star)}
                                         onClick={() => setData('rating', star)}
-                                        className={`text-3xl transition cursor-pointer ${
-                                            star <= data.rating
-                                                ? 'text-amber-400'
-                                                : 'text-gray-300 hover:text-amber-300'
-                                        }`}
+                                        className="p-1 transition-transform hover:scale-110 focus:outline-none cursor-pointer"
                                     >
-                                        ★
+                                        <svg
+                                            className={`w-8 h-8 transition-colors ${
+                                                star <= activeStarValue
+                                                    ? 'text-amber-400 fill-amber-400'
+                                                    : 'text-slate-200 fill-slate-200 hover:text-amber-200'
+                                            }`}
+                                            viewBox="0 0 20 20"
+                                        >
+                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                        </svg>
                                     </button>
                                 ))}
-                                {data.rating > 0 && (
-                                    <span className="text-sm text-gray-600 ml-2">
-                                        ({data.rating} / 5)
+                                {activeStarValue > 0 && (
+                                    <span className="ml-2 text-xs font-semibold text-amber-700 bg-amber-50 border border-amber-200/80 px-2.5 py-1 rounded-full">
+                                        {activeStarValue}/5 · {RATING_LABELS[activeStarValue]}
                                     </span>
                                 )}
                             </div>
                             {errors.rating && (
-                                <p className="mt-1 text-xs text-red-600">{errors.rating}</p>
+                                <p className="mt-1.5 text-xs text-red-600">{errors.rating}</p>
                             )}
                         </div>
 
                         <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
-                                Ulasan
-                            </label>
+                            <div className="flex items-center justify-between mb-1.5">
+                                <label className="block text-xs font-semibold uppercase tracking-wider text-slate-600">
+                                    Ulasan Tertulis
+                                </label>
+                                <span className="text-[11px] text-slate-400 tabular-nums">
+                                    {data.comment.length}/1000
+                                </span>
+                            </div>
                             <textarea
                                 rows="4"
+                                maxLength={1000}
                                 value={data.comment}
                                 onChange={(e) => setData('comment', e.target.value)}
-                                placeholder="Tulis ulasan Anda..."
-                                className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm focus:border-teal-500 focus:outline-none"
+                                placeholder="Ceritakan pengalaman Anda menggunakan layanan ini..."
+                                className="w-full rounded-xl border border-slate-300 bg-slate-50/40 focus:bg-white px-3.5 py-2.5 text-sm text-slate-800 placeholder:text-slate-400 focus:border-teal-600 focus:ring-2 focus:ring-teal-600/15 focus:outline-none transition"
                                 required
                             />
                             {errors.comment && (
-                                <p className="mt-1 text-xs text-red-600">{errors.comment}</p>
+                                <p className="mt-1.5 text-xs text-red-600">{errors.comment}</p>
                             )}
                         </div>
 
                         <button
                             type="submit"
                             disabled={processing}
-                            className={`rounded-lg text-white font-semibold px-6 py-2.5 text-sm transition disabled:opacity-50 cursor-pointer ${
+                            className={`w-full rounded-xl text-white font-semibold py-2.5 px-5 text-sm transition disabled:opacity-50 cursor-pointer shadow-xs ${
                                 isEditing
-                                    ? 'bg-amber-500 hover:bg-amber-600'
-                                    : 'bg-teal-600 hover:bg-teal-700'
+                                    ? 'bg-slate-900 hover:bg-slate-800'
+                                    : 'bg-teal-700 hover:bg-teal-800'
                             }`}
                         >
                             {processing
                                 ? 'Menyimpan...'
                                 : isEditing
                                   ? 'Simpan Perubahan'
-                                  : 'Kirim'}
+                                  : 'Kirim Ulasan'}
                         </button>
                     </form>
                 </div>
 
-                {/* Kolom Kanan: Daftar Ulasan Pelanggan */}
-                <div>
-                    <h2 className="text-lg font-bold text-gray-800 mb-4">
-                        Ulasan Pelanggan ({service.review_count})
-                    </h2>
+                {/* Kolom Kanan: Feed Ulasan Pelanggan */}
+                <div className="lg:col-span-7 space-y-4">
+                    <div className="flex items-center justify-between">
+                        <h2 className="text-lg font-bold text-slate-900">
+                            Ulasan Pelanggan
+                        </h2>
+                        <span className="text-xs font-semibold text-slate-500 bg-white border border-slate-200 px-3 py-1 rounded-full">
+                            {service.review_count} Ulasan
+                        </span>
+                    </div>
 
                     {reviews.length === 0 ? (
-                        <div className="bg-white border border-gray-200 rounded-xl p-6 text-sm text-gray-500">
-                            Belum ada ulasan untuk layanan ini.
+                        <div className="bg-white border border-slate-200/80 rounded-2xl p-10 text-center">
+                            <p className="text-sm font-medium text-slate-700">
+                                Belum ada ulasan untuk layanan ini
+                            </p>
+                            <p className="text-xs text-slate-400 mt-1">
+                                Jadilah pelanggan pertama yang membagikan pengalaman Anda.
+                            </p>
                         </div>
                     ) : (
                         <div className="space-y-3">
                             {reviews.map((review) => (
                                 <div
                                     key={review.id}
-                                    className="bg-white border border-gray-200 rounded-xl p-4 shadow-sm"
+                                    className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_2px_rgba(15,23,42,0.02)]"
                                 >
-                                    <div className="flex items-center justify-between mb-1">
-                                        <span className="font-bold text-sm text-gray-800">
-                                            {review.user_name}
-                                        </span>
-                                        <span className="text-amber-400 text-sm">
-                                            {'★'.repeat(review.rating)}
-                                            {'☆'.repeat(5 - review.rating)}
-                                        </span>
+                                    <div className="flex items-start justify-between gap-3 mb-3">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-9 h-9 rounded-full bg-teal-50 border border-teal-100 text-teal-800 flex items-center justify-center text-xs font-bold shrink-0">
+                                                {getInitials(review.user_name)}
+                                            </div>
+                                            <div>
+                                                <p className="font-semibold text-sm text-slate-900">
+                                                    {review.user_name}
+                                                </p>
+                                                <p className="text-xs text-slate-400">
+                                                    {review.created_at}
+                                                </p>
+                                            </div>
+                                        </div>
+
+                                        <div className="inline-flex items-center gap-1 rounded-lg bg-amber-50 border border-amber-200/70 px-2.5 py-1 text-xs font-bold text-amber-700">
+                                            <span>{review.rating}.0</span>
+                                            <svg className="w-3.5 h-3.5 fill-amber-400 text-amber-400" viewBox="0 0 20 20">
+                                                <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                                            </svg>
+                                        </div>
                                     </div>
-                                    <p className="text-sm text-gray-600">{review.comment}</p>
-                                    <p className="text-xs text-gray-400 mt-2">
-                                        {review.created_at}
+
+                                    <p className="text-sm text-slate-600 leading-relaxed">
+                                        {review.comment}
                                     </p>
                                 </div>
                             ))}
