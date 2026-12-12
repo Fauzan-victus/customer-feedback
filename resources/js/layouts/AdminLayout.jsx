@@ -2,6 +2,8 @@ import { Link, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 
 export default function AdminLayout({ children, fullScreen = false }) {
+    const LOGO_SRC = '/images/logo.png';
+
     const { auth, flash } = usePage().props;
     const { url } = usePage();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -64,7 +66,7 @@ export default function AdminLayout({ children, fullScreen = false }) {
                 >
                     {!logoError ? (
                         <img
-                            src="/images/logo-sevensmarts.png"
+                            src="/images/logo.png"
                             alt="Logo CV Seven Smarts Indonesia"
                             onError={() => setLogoError(true)}
                             className="h-9 w-auto object-contain rounded-lg"
@@ -168,7 +170,7 @@ export default function AdminLayout({ children, fullScreen = false }) {
                     <Link href="/admin/dashboard" className="flex items-center gap-2.5">
                         {!logoError ? (
                             <img
-                                src="/images/logo-sevensmarts.png"
+                                src="/images/logo.png"
                                 alt="Logo CV Seven Smarts Indonesia"
                                 onError={() => setLogoError(true)}
                                 className="h-8 w-auto object-contain rounded-lg"

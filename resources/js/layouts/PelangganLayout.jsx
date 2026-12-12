@@ -35,7 +35,7 @@ export default function PelangganLayout({ children }) {
                     <Link href="/services" className="flex items-center gap-3 group">
                         {!logoError ? (
                             <img
-                                src="/images/logo-sevensmarts.png"
+                                src="\images\logo.png"
                                 alt="Logo CV Seven Smarts Indonesia"
                                 onError={() => setLogoError(true)}
                                 className="h-9 w-auto object-contain rounded-lg"
