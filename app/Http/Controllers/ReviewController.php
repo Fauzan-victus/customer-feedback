@@ -5,15 +5,19 @@ namespace App\Http\Controllers;
 use App\Models\Review;
 use App\Models\Service;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 
 class ReviewController extends Controller
 {
     public function store(Request $request, Service $service)
     {
-        $userId = Auth::id();
+        $user = $request->user();
 
-        if (Review::existsFor($userId, $service->id)) {
+        if (! $user->services()->where('services.id', $service->id)->exists()) {
+            return redirect()->route('pelanggan.services.index')
+                ->with('error', 'Anda belum terdaftar sebagai pengguna layanan ini.');
+        }
+
+        if (Review::existsFor($user->id, $service->id)) {
             return redirect()->route('pelanggan.services.index')
                 ->with('error', 'Anda sudah pernah menilai layanan ini.');
         }
@@ -24,7 +28,7 @@ class ReviewController extends Controller
         ]);
 
         Review::create([
-            'user_id' => $userId,
+            'user_id' => $user->id,
             'service_id' => $service->id,
             'rating' => $validated['rating'],
             'comment' => $validated['comment'],
@@ -36,7 +40,14 @@ class ReviewController extends Controller
 
     public function update(Request $request, Service $service)
     {
-        $review = Review::where('user_id', Auth::id())
+        $user = $request->user();
+
+        if (! $user->services()->where('services.id', $service->id)->exists()) {
+            return redirect()->route('pelanggan.services.index')
+                ->with('error', 'Anda tidak memiliki akses untuk mengubah ulasan pada layanan ini.');
+        }
+
+        $review = Review::where('user_id', $user->id)
             ->where('service_id', $service->id)
             ->firstOrFail();
 

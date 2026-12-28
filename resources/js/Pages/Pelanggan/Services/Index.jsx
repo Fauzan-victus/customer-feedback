@@ -1,5 +1,5 @@
 import { Link, usePage } from '@inertiajs/react';
-import PelangganLayout from '../../../layouts/PelangganLayout';
+import PelangganLayout from '../../../Layouts/PelangganLayout';
 
 function StarRatingDisplay({ average }) {
     const rounded = Math.round(average);
@@ -27,16 +27,16 @@ export default function Index({
     recentComplaints = [],
 }) {
     const { auth } = usePage().props;
-    const reviewedCount = userReviews.length;
-    const totalServices = services.length;
-    const progressPercent = totalServices > 0 ? Math.round((reviewedCount / totalServices) * 100) : 0;
+    const eligibleServices = services.filter((service) => service.can_review);
+    const eligibleCount = eligibleServices.length;
+    const reviewedEligibleCount = eligibleServices.filter((service) => service.has_reviewed).length;
+    const progressPercent = eligibleCount > 0 ? Math.round((reviewedEligibleCount / eligibleCount) * 100) : 0;
 
     return (
         <PelangganLayout>
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
                 {/* KOLOM KIRI (70%): Banner Sambutan + Grid Katalog Layanan 2x2 */}
                 <div className="lg:col-span-8 space-y-6">
-                    {/* Welcome Banner */}
                     <div className="bg-white border border-slate-200/80 rounded-2xl p-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <p className="text-xs font-semibold uppercase tracking-wider text-teal-700 mb-1">
@@ -46,7 +46,7 @@ export default function Index({
                                 Halo, {auth?.user?.name}
                             </h1>
                             <p className="text-sm text-slate-500 mt-1">
-                                Pilih layanan CV Seven Smarts Indonesia yang pernah Anda gunakan untuk memberi rating dan ulasan.
+                                Anda dapat memberi rating dan ulasan pada layanan yang terdaftar untuk akun Anda.
                             </p>
                         </div>
 
@@ -55,12 +55,12 @@ export default function Index({
                                 Layanan Dinilai
                             </span>
                             <span className="text-lg font-bold text-slate-900 tabular-nums">
-                                {reviewedCount} <span className="text-sm font-normal text-slate-400">/ {totalServices}</span>
+                                {reviewedEligibleCount}{' '}
+                                <span className="text-sm font-normal text-slate-400">/ {eligibleCount}</span>
                             </span>
                         </div>
                     </div>
 
-                    {/* Grid Kartu Layanan 2x2 */}
                     {services.length === 0 ? (
                         <div className="bg-white border border-slate-200/80 rounded-2xl p-12 text-center">
                             <p className="text-slate-500 text-sm">Belum ada layanan yang tersedia saat ini.</p>
@@ -70,19 +70,34 @@ export default function Index({
                             {services.map((service) => (
                                 <div
                                     key={service.id}
-                                    className="group bg-white border border-slate-200/80 hover:border-slate-300 rounded-2xl p-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)] hover:shadow-md transition-all duration-200 flex flex-col justify-between"
+                                    className={`group bg-white border rounded-2xl p-6 shadow-[0_1px_3px_rgba(15,23,42,0.03)] transition-all duration-200 flex flex-col justify-between ${
+                                        service.can_review
+                                            ? 'border-slate-200/80 hover:border-slate-300 hover:shadow-md'
+                                            : 'border-slate-200/60 bg-slate-50/40'
+                                    }`}
                                 >
                                     <div>
                                         <div className="flex items-start justify-between gap-3 mb-3">
                                             <h2 className="text-base font-bold text-slate-900 leading-snug group-hover:text-teal-800 transition-colors">
                                                 {service.name}
                                             </h2>
-                                            {service.has_reviewed && (
+                                            {!service.can_review ? (
+                                                <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-slate-100 text-slate-500 border border-slate-200 px-2.5 py-0.5 text-[11px] font-medium">
+                                                    <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
+                                                        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+                                                    </svg>
+                                                    Terkunci
+                                                </span>
+                                            ) : service.has_reviewed ? (
                                                 <span className="shrink-0 inline-flex items-center gap-1 rounded-full bg-emerald-50 text-emerald-700 ring-1 ring-inset ring-emerald-600/20 px-2.5 py-0.5 text-[11px] font-semibold">
                                                     <svg className="w-3 h-3" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                                                         <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 12.75l6 6 9-13.5" />
                                                     </svg>
                                                     {service.user_rating} ★
+                                                </span>
+                                            ) : (
+                                                <span className="shrink-0 rounded-full bg-teal-50 text-teal-800 ring-1 ring-inset ring-teal-600/20 px-2.5 py-0.5 text-[11px] font-semibold">
+                                                    Siap dinilai
                                                 </span>
                                             )}
                                         </div>
@@ -108,12 +123,20 @@ export default function Index({
                                         <Link
                                             href={`/services/${service.id}`}
                                             className={`flex items-center justify-center gap-2 w-full rounded-xl font-semibold py-2.5 px-4 text-sm transition ${
-                                                service.has_reviewed
-                                                    ? 'bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-200/80'
-                                                    : 'bg-teal-700 hover:bg-teal-800 text-white shadow-xs'
+                                                !service.can_review
+                                                    ? 'bg-white hover:bg-slate-100 text-slate-600 border border-slate-200'
+                                                    : service.has_reviewed
+                                                      ? 'bg-slate-100 hover:bg-slate-200/80 text-slate-800 border border-slate-200/80'
+                                                      : 'bg-teal-700 hover:bg-teal-800 text-white shadow-xs'
                                             }`}
                                         >
-                                            <span>{service.has_reviewed ? 'Edit Ulasan' : 'Beri Rating & Ulasan'}</span>
+                                            <span>
+                                                {!service.can_review
+                                                    ? 'Lihat Ulasan'
+                                                    : service.has_reviewed
+                                                      ? 'Edit Ulasan'
+                                                      : 'Beri Rating & Ulasan'}
+                                            </span>
                                             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
                                             </svg>
@@ -127,7 +150,6 @@ export default function Index({
 
                 {/* KOLOM KANAN (30% Sticky): Ringkasan Akun & Aktivitas Pelanggan */}
                 <aside className="lg:col-span-4 lg:sticky lg:top-24 space-y-5">
-                    {/* Panel 1: Ringkasan Ulasan Anda */}
                     <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
                         <div className="flex items-center justify-between mb-2">
                             <h2 className="font-bold text-slate-900 text-sm">
@@ -138,7 +160,6 @@ export default function Index({
                             </span>
                         </div>
 
-                        {/* Progress Bar */}
                         <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-4">
                             <div
                                 className="h-full bg-teal-600 rounded-full transition-all duration-300"
@@ -146,9 +167,13 @@ export default function Index({
                             />
                         </div>
 
-                        {userReviews.length === 0 ? (
+                        {eligibleCount === 0 ? (
                             <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200/70 rounded-xl p-3.5 leading-relaxed">
-                                Anda belum memberikan rating pada layanan mana pun. Pilih salah satu kartu layanan di samping untuk mulai menilai.
+                                Belum ada layanan yang dihubungkan ke akun Anda. Hubungi admin jika Anda pernah menggunakan layanan kami.
+                            </p>
+                        ) : userReviews.length === 0 ? (
+                            <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200/70 rounded-xl p-3.5 leading-relaxed">
+                                Anda memiliki {eligibleCount} layanan yang dapat dinilai. Pilih kartu berlabel &ldquo;Siap dinilai&rdquo; untuk mulai mengulas.
                             </p>
                         ) : (
                             <div className="space-y-2.5">
@@ -175,7 +200,6 @@ export default function Index({
                         )}
                     </div>
 
-                    {/* Panel 2: Status Keluhan & Saran Terbaru */}
                     <div className="bg-white border border-slate-200/80 rounded-2xl p-5 shadow-[0_1px_3px_rgba(15,23,42,0.03)]">
                         <div className="flex items-center justify-between mb-3">
                             <h2 className="font-bold text-slate-900 text-sm">
@@ -189,7 +213,6 @@ export default function Index({
                             </Link>
                         </div>
 
-                        {/* Ringkasan Angka */}
                         <div className="grid grid-cols-3 gap-2 mb-4">
                             <div className="rounded-xl bg-slate-50 border border-slate-200/70 p-2.5 text-center">
                                 <span className="block text-base font-bold text-slate-900 tabular-nums">
@@ -211,7 +234,6 @@ export default function Index({
                             </div>
                         </div>
 
-                        {/* Daftar 3 Keluhan Terakhir */}
                         {recentComplaints.length === 0 ? (
                             <p className="text-xs text-slate-500 bg-slate-50 border border-slate-200/70 rounded-xl p-3.5 mb-4 leading-relaxed">
                                 Punya kendala teknis atau ide peningkatan layanan? Sampaikan langsung ke tim kami.

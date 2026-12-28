@@ -1,4 +1,4 @@
-import { Link, useForm } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import { useState } from 'react';
 import GuestLayout from '../../Layouts/GuestLayout';
 
@@ -18,7 +18,7 @@ export default function Login() {
     return (
         <GuestLayout
             title="Masuk ke Akun"
-            subtitle="Silakan masuk menggunakan email dan password Anda."
+            subtitle="Silakan masuk menggunakan akun yang telah diberikan oleh admin."
         >
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
@@ -87,14 +87,8 @@ export default function Login() {
                 </div>
             </form>
 
-            <div className="mt-6 pt-5 border-t border-slate-100 text-center text-sm text-slate-600">
-                Belum punya akun?{' '}
-                <Link
-                    href="/register"
-                    className="font-semibold text-teal-700 hover:text-teal-800 hover:underline"
-                >
-                    Daftar sekarang
-                </Link>
+            <div className="mt-6 pt-5 border-t border-slate-100 rounded-xl bg-slate-50/70 px-4 py-3 text-center text-xs text-slate-500 leading-relaxed">
+                Akun hanya dibuat oleh admin untuk pelanggan yang telah menggunakan layanan CV Seven Smarts Indonesia. Belum memiliki akses? Silakan hubungi tim admin.
             </div>
         </GuestLayout>
     );

@@ -7,6 +7,7 @@ use App\Models\Review;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
 class ServiceController extends Controller
@@ -14,7 +15,13 @@ class ServiceController extends Controller
     // Halaman Daftar Layanan (Pelanggan)
     public function index()
     {
-        $userId = Auth::id();
+        $user = Auth::user();
+        $userId = $user->id;
+
+        $assignedServiceIds = DB::table('service_user')
+            ->where('user_id', $userId)
+            ->pluck('service_id')
+            ->toArray();
 
         $userReviewsCollection = Review::with('service:id,name')
             ->where('user_id', $userId)
@@ -25,7 +32,7 @@ class ServiceController extends Controller
             ->pluck('rating', 'service_id')
             ->toArray();
 
-        $services = Service::with('reviews')->get()->map(function ($service) use ($userRatingByService) {
+        $services = Service::with('reviews')->get()->map(function ($service) use ($userRatingByService, $assignedServiceIds) {
             $hasReviewed = array_key_exists($service->id, $userRatingByService);
 
             return [
@@ -36,6 +43,7 @@ class ServiceController extends Controller
                 'review_count' => $service->reviewCount(),
                 'has_reviewed' => $hasReviewed,
                 'user_rating' => $hasReviewed ? $userRatingByService[$service->id] : null,
+                'can_review' => in_array($service->id, $assignedServiceIds),
             ];
         });
 
@@ -87,7 +95,13 @@ class ServiceController extends Controller
     {
         $service->load(['reviews.user']);
 
-        $userReview = Review::where('user_id', Auth::id())
+        $user = Auth::user();
+        $canReview = DB::table('service_user')
+            ->where('user_id', $user->id)
+            ->where('service_id', $service->id)
+            ->exists();
+
+        $userReview = Review::where('user_id', $user->id)
             ->where('service_id', $service->id)
             ->first();
 
@@ -113,6 +127,7 @@ class ServiceController extends Controller
                 'average_rating' => $service->averageRating(),
                 'review_count' => $service->reviewCount(),
             ],
+            'canReview' => $canReview,
             'userReview' => $userReview ? [
                 'id' => $userReview->id,
                 'rating' => $userReview->rating,

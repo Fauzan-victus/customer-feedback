@@ -49,4 +49,14 @@ class User extends Authenticatable
     {
         return $this->role === 'admin';
     }
+
+    public function services()
+    {
+        return $this->belongsToMany(Service::class)->withTimestamps();
+    }
+
+    public function users()
+    {
+        return $this->belongsToMany(User::class)->withTimestamps();
+    }
 }
